@@ -1,0 +1,69 @@
+---
+title: "EDA Forecasting"
+output: html_document
+date: "2024-02-19"
+---
+
+```{r}
+library(tidyverse)
+air = read.csv("air_traffic.csv")
+air
+```
+
+```{r}
+airNew = air
+cols = c("Dom_Pax", "Int_Pax", "Pax", "Dom_Flt", "Int_Flt", "Flt", "Dom_RPM",
+         "Int_RPM", "RPM", "Dom_ASM", "Int_ASM", "ASM")
+
+to_numerical = function(df, columns) {
+  if (length(columns) != 0) {
+    for (i in 1:length(columns)) {
+      df[, columns[i]] = as.numeric(gsub(",", "", df[[columns[i]]]))
+    }
+    return (df)
+  } else {
+    return (df)
+  }
+}
+
+airNew = to_numerical(airNew, cols)
+summary(airNew)
+```
+
+```{r}
+# Load necessary libraries
+library(ggplot2)
+library(forecast)  # For time series forecasting if needed
+# 
+# # Read data into a data frame (replace "your_data.csv" with your actual file name)
+# 
+
+data$date <- as.Date(paste(data$Year, data$Month, "01", sep="-"))
+# 
+# # compare dates
+# # For example, if your pandemic period is from March 2020 to December 2020
+start_date <- as.Date("2020-03-01")
+end_date <- as.Date("2023-05-11")
+data[data$date >= start_date & data$date <= end_date, ]
+
+data$Flt <- as.numeric(gsub(",","",data$Flt))
+
+ts_data <- ts(data$Flt, frequency = 12)
+ts_data # Assuming monthly data, adjust frequency accordingly
+# # Fit ARIMA model
+arima_model <- auto.arima(ts_data)
+
+# 
+# # Make forecasts
+forecast_values <- forecast(arima_model, h = 12)
+# 
+#Print the forecast values
+print(forecast_values)
+forecast_values
+# 
+# # Plot the forecast
+plot(forecast_values)
+
+
+```
+

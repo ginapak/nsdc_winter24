@@ -1,0 +1,184 @@
+---
+title: "Untitled"
+author: "Peike Li"
+date: "2024-02-01"
+output: html_document
+---
+
+```{r}
+library(tidyverse)
+air = read.csv("air traffic.csv")
+air
+```
+
+```{r}
+airNew = air
+cols = c("Dom_Pax", "Int_Pax", "Pax", "Dom_Flt", "Int_Flt", "Flt", "Dom_RPM",
+         "Int_RPM", "RPM", "Dom_ASM", "Int_ASM", "ASM")
+
+to_numerical = function(df, columns) {
+  if (length(columns) != 0) {
+    for (i in 1:length(columns)) {
+      df[, columns[i]] = as.numeric(gsub(",", "", df[[columns[i]]]))
+    }
+    return (df)
+  } else {
+    return (df)
+  }
+}
+
+airNew = to_numerical(airNew, cols)
+summary(airNew)
+```
+
+```{r}
+airNew %>%
+  group_by(Year) %>%
+  summarize(count = n())
+
+plot_ts = function(df, col) {
+  vec = df[[col]]
+  if (max(vec) > 10^6) {
+    vec = vec / 10^6
+  }
+  t = ts(vec, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+  plot(t, ylab = col)
+}
+
+for (col in colnames(airNew)[3:17]) {
+  plot_ts(airNew, col)
+}
+```
+
+```{r}
+toM = function(df, columns) {
+  if (length(columns) != 0) {
+    for (i in 1:length(columns)) {
+      df[, columns[i]] = df[, columns[i]] / 10^6
+    }
+  }
+  return (df)
+}
+
+rescaled = toM(airNew, cols)
+colnames(rescaled) = c("Year", "Month", "Dom_Pax (in millions)", "Int_Pax (in millions)",
+                       "Pax (in millions)", "Dom_Flt (in millions)", 
+                       "Int_Flt (in millions)", "Flt (in millions)",
+                       "Dom_RPM (in millions)", "Int_RPM (in millions)",
+                       "RPM (in millions)", "Dom_ASM (in millions)", 
+                       "Int_ASM (in millions)", "ASM (in millions)",
+                       "Dom_LF", "Int_LF", "LF")
+#write.csv(rescaled, "data_rescaled.csv")
+```
+
+```{r}
+t1 = ts(rescaled$`Dom_Pax (in millions)`, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+t2 = ts(rescaled$`Int_Pax (in millions)`, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+plot(t1, ylab = "Pax (in millions)", col = "blue")
+lines(t2, col = 'red')
+legend('topleft', legend = c('Domestic', 'International'), col = c('blue', 'red'), lty = 1)
+```
+
+```{r}
+t1 = ts(rescaled$`Dom_Flt (in millions)`, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+t2 = ts(rescaled$`Int_Flt (in millions)`, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+plot(t1, ylab = "Flt (in millions)", col = "blue", ylim = c(0, 1))
+lines(t2, col = 'red')
+legend('topright', legend = c('Domestic', 'International'), col = c('blue', 'red'), lty = 1)
+```
+
+```{r}
+t1 = ts(rescaled$`Dom_RPM (in millions)`, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+t2 = ts(rescaled$`Int_RPM (in millions)`, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+plot(t1, ylab = "RPM (in millions)", col = "blue")
+lines(t2, col = 'red')
+legend('topleft', legend = c('Domestic', 'International'), col = c('blue', 'red'), lty = 1)
+```
+
+```{r}
+t1 = ts(rescaled$`Dom_ASM (in millions)`, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+t2 = ts(rescaled$`Int_ASM (in millions)`, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+plot(t1, ylab = "ASM (in millions)", col = "blue", ylim = c(0, 80))
+lines(t2, col = 'red')
+legend('topleft', legend = c('Domestic', 'International'), col = c('blue', 'red'), lty = 1)
+```
+
+```{r}
+t1 = ts(rescaled$Dom_LF, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+t2 = ts(rescaled$Int_LF, start = c(2003, 1), end = c(2023, 9), frequency = 12)
+plot(t1, ylab = "LF", col = "blue")
+lines(t2, col = 'red')
+legend('bottomleft', legend = c('Domestic', 'International'), col = c('blue', 'red'), lty = 1)
+```
+
+```{r}
+ts_pax = ts(rescaled$`Pax (in millions)`, start = c(2003, 1), end = c(2023, 9), 
+            frequency = 12)
+boxplot(ts_pax~cycle(ts_pax), main="Check Seasonality of PAX", ylab="PAX in Millions")
+
+ts_flt = ts(rescaled$`Flt (in millions)`, start = c(2003, 1), end = c(2023, 9), 
+            frequency = 12)
+boxplot(ts_flt~cycle(ts_flt), main="Check Seasonality of FLT", ylab="flt in Millions")
+
+ts_rpm = ts(rescaled$`RPM (in millions)`, start = c(2003, 1), end = c(2023, 9), 
+            frequency = 12)
+boxplot(ts_rpm~cycle(ts_rpm), main="Check Seasonality of RPM", ylab="RPM in Millions")
+
+ts_asm = ts(rescaled$`ASM (in millions)`, start = c(2003, 1), end = c(2023, 9), 
+            frequency = 12)
+boxplot(ts_asm~cycle(ts_asm), main="Check Seasonality of ASM", ylab="ASM in Millions")
+```
+
+```{r}
+pax_decomp = decompose(ts_pax)
+plot(pax_decomp)
+```
+
+```{r}
+acf(ts_pax, lag.max=50)
+acf(diff(ts_pax, lag=1), lag.max=50)
+acf(diff(ts_pax, lag=12), lag.max=50, main="Cyclical trend not completely removed")
+# Do seasonal differencing of the regular differencing 
+acf(diff(diff(ts_pax, lag=1), lag=12), lag.max=50, main="Seasonal diff of Regular diff. Leaves ACF of stationary random term" )
+```
+
+Forecast
+
+```{r}
+training=window(ts_pax, end=c(2019,1), frequency=12)
+test=window(ts_pax, start=c(2019,2), end=c(2020,2), frequency=12)
+test
+```
+
+```{r}
+model1=arima(training,order=c(0,1,1), seas=list(order=c(0,1,1), 12))
+model1
+
+RMSE.of.fit = sqrt(model1$sigma2)
+RMSE.of.fit
+
+acf(residuals(model1), lag.max=50) 
+```
+
+```{R}
+forecast=predict(model1,n.ahead=13,se.fit=TRUE)
+forecast
+
+pcil=ts((forecast$pred-1.96*forecast$se),start=c(2019,2),freq=12)
+pciu=ts((forecast$pred+1.96*forecast$se),start=c(2019,2),freq=12)
+
+predictions=ts(cbind(pcil, test, forecast$pred, pciu), start=c(2019,2),frequency=12)
+
+ts.plot(cbind(ts_pax, test, forecast$pred, pcil, pciu), 
+              lty=c(1,1,3,3,3), col=c("black","black","red","blue","blue"), 
+              main="plot",
+              ylab="pax (in millions)", lwd=2)
+```
+
+```{r}
+shortts=window(ts_pax, start=c(2015,4), end=c(2020,4), freq=12)
+ts.plot(cbind(shortts,test,forecast$pred,pcil,pciu), 
+        lty=c(1,1,3,3,3), col=c("black","black","red","blue","blue"), 
+        main="Closeup view\n of forecast", lwd=2,
+        ylab="Pax (millions)")
+```
